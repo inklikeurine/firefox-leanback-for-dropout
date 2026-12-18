@@ -2,7 +2,8 @@
 // content/page.js: every navigation it starts (push, sideways, back down the
 // history, Home, a top-level page), the trail behind the page (nav/trail.js),
 // the step an episode playing adds above its details page, Back past the
-// page, the remote's BrowserBack, the structural parent and the exit hook.
+// page, the remote's BrowserBack, the structural parent and Back on Home
+// ("Leave Dropout?").
 // Installed into the page script's shared context.
 
 (function () {
@@ -177,9 +178,23 @@
       return state.rules.browseUrl || "/browse";
     }
 
+    // Back On Home: the background says whether to ask ("ask") or do
+    // nothing ("none").
     async function exit() {
       const r = await send({ type: "exit" });
-      if (!r || r.action !== "close-tab") state.hints.show([{ keys: "Back", label: "Nothing to go back to" }], 2000, true);
+      if (r && r.action === "ask") return askLeave();
+      if (!r || !r.ok || r.action === "none") state.hints.show([{ keys: "Back", label: "Nothing to go back to" }], 2000, true);
+    }
+
+    // "Leave Dropout?", Cancel selected. Exit closes the window Dropout is
+    // in; Cancel, or Back again, leaves the viewer on Home.
+    async function askLeave() {
+      const answer = await P.askUser({
+        title: "Leave Dropout?",
+        buttons: [{ id: "exit", label: "Exit" }, { id: "cancel", label: "Cancel" }],
+        start: "cancel"
+      });
+      if (answer === "exit") await send({ type: "exit", confirmed: true });
     }
 
     // "/" is a toggle: it opens search, and on the search page it closes it and

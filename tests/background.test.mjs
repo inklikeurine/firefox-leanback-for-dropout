@@ -35,7 +35,7 @@ T.runAsync('settings:get / settings:set go through the shared normaliser', async
   const { send, shim } = boot();
   T.eq((await send({ type: 'settings:get' })).settings.seekStep, 10);
   const r = await send({ type: 'settings:set', patch: { seekStep: 30, exitHook: 'bogus' } });
-  T.eq([r.settings.seekStep, r.settings.exitHook], [30, 'close-tab'], 'nonsense: the default (a signed copy closes the tab)');
+  T.eq([r.settings.seekStep, r.settings.exitHook], [30, 'ask'], 'nonsense: the default (a signed copy asks first)');
   T.eq(shim.store.settings.seekStep, 30);
 });
 
@@ -114,29 +114,18 @@ T.runAsync('the shortcut toggles enabled; the badge follows storage.onChanged', 
   T.eq((await ctx.toggleEnabled()).enabled, false);
 });
 
-T.runAsync('exit hook: none does nothing; close-tab removes the sender tab', async () => {
-  const { send, from, shim } = boot();
-  await send({ type: 'settings:set', patch: { exitHook: 'none' } });
-  T.eq(await send({ type: 'exit' }, from(1, 0)), { ok: true, action: 'none' });
-  T.eq(shim.callsTo('tabs.remove').length, 0);
-  await send({ type: 'settings:set', patch: { exitHook: 'close-tab' } });
-  T.eq(await send({ type: 'exit' }, from(1, 0)), { ok: true, action: 'close-tab' });
-  T.eq(shim.callsTo('tabs.remove').at(-1).args, [1]);
-  T.eq(await send({ type: 'exit' }, { id: 'popup' }), { ok: true, action: 'none' }, 'no tab to close');
-});
-
-T.runAsync('Back On Home follows how Leanback was installed until it is picked: nothing from its folder, closing the tab when signed', async () => {
+T.runAsync('Back On Home follows how Leanback was installed until it is picked: nothing from its folder, asking first when signed', async () => {
   const dev = boot({ installType: 'development' });
   await T.sleep(20);
   T.eq([dev.shim.store.settings.development, (await dev.send({ type: 'settings:get' })).settings.exitHook], [true, 'none']);
   T.eq(await dev.send({ type: 'exit' }, dev.from(1, 0)), { ok: true, action: 'none' });
   const signed = boot();
   await T.sleep(20);
-  T.eq((await signed.send({ type: 'settings:get' })).settings.exitHook, 'close-tab');
+  T.eq((await signed.send({ type: 'settings:get' })).settings.exitHook, 'ask');
   T.notOk(signed.shim.store.settings, 'nothing written when it is already so');
-  const picked = boot({ installType: 'development', storage: { settings: { exitHook: 'close-tab', exitHookSet: true } } });
+  const picked = boot({ installType: 'development', storage: { settings: { exitHook: 'ask', exitHookSet: true } } });
   await T.sleep(20);
-  T.eq((await picked.send({ type: 'settings:get' })).settings.exitHook, 'close-tab', 'a picked one stays');
+  T.eq((await picked.send({ type: 'settings:get' })).settings.exitHook, 'ask', 'a picked one stays');
 });
 
 T.runAsync('every message is answered', async () => {

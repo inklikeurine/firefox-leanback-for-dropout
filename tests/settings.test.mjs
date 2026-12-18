@@ -11,7 +11,7 @@ const FULL = (over = {}) => ({ ...S.DEFAULTS, exitHookSet: false, development: f
 
 T.run('defaults match the spec', () => {
   T.eq(S.DEFAULTS, {
-    enabled: true, ringColor: '#feea3b', ringWidth: 4, ringEdge: 'dark', ringStyle: 'solid', dimAround: 'off', focusZoom: 5, hintBar: false, playerChrome: 'leanback', seekStep: 10, autoplayNext: true, startMuted: false, skipMarketingSite: true, exitHook: 'close-tab', seasonStart: 'latest',
+    enabled: true, ringColor: '#feea3b', ringWidth: 4, ringEdge: 'dark', ringStyle: 'solid', dimAround: 'off', focusZoom: 5, hintBar: false, playerChrome: 'leanback', seekStep: 10, autoplayNext: true, startMuted: false, skipMarketingSite: true, exitHook: 'ask', seasonStart: 'latest',
     theme: 'dropout', holidays: 'off', uiScale: 100, highContrast: false, reduceMotion: 'system', repeatDelay: 'system', repeatRate: 12, bounceMs: 0, captionSize: 'default', captionColor: 'default', captionBackground: 'default', videoFilter: 'off', videoFilterStrength: 100, videoColorBoost: 'off', buttons: {}
   });
   T.eq(S.SEEK_STEPS, [5, 10, 15, 30, 60, 120, 300], 'the only seek steps offered');
@@ -26,8 +26,8 @@ T.run('normalize: garbage in, defaults out', () => {
 });
 
 T.run('normalize: valid values pass, numbers clamp and round, colours lower-case', () => {
-  const s = S.normalize({ enabled: false, ringColor: '#ABCDEF', ringWidth: 99, focusZoom: 100, hintBar: false, playerChrome: 'leanback', seekStep: '15.6', autoplayNext: false, skipMarketingSite: false, exitHook: 'close-tab', seasonStart: 'first' });
-  T.eq(s, FULL({ enabled: false, ringColor: '#abcdef', ringWidth: 24, focusZoom: 25, hintBar: false, playerChrome: 'leanback', seekStep: 15, autoplayNext: false, startMuted: false, skipMarketingSite: false, exitHook: 'close-tab', seasonStart: 'first' }));
+  const s = S.normalize({ enabled: false, ringColor: '#ABCDEF', ringWidth: 99, focusZoom: 100, hintBar: false, playerChrome: 'leanback', seekStep: '15.6', autoplayNext: false, skipMarketingSite: false, exitHook: 'ask', seasonStart: 'first' });
+  T.eq(s, FULL({ enabled: false, ringColor: '#abcdef', ringWidth: 24, focusZoom: 25, hintBar: false, playerChrome: 'leanback', seekStep: 15, autoplayNext: false, startMuted: false, skipMarketingSite: false, exitHook: 'ask', seasonStart: 'first' }));
   T.eq(S.normalize({ focusZoom: 0 }).focusZoom, 0, 'zero turns the zoom off rather than falling back to the default');
   T.eq(S.normalize({ seekStep: 250 }).seekStep, 300, 'snaps up');
   T.eq(S.normalize({ seekStep: 11 }).seekStep, 10, 'and down');
@@ -39,20 +39,20 @@ T.run('normalize: valid values pass, numbers clamp and round, colours lower-case
   T.eq(S.normalize({ pageLooks: { home: { banner: 'off' }, details: { picture: 'left' } } }).pageLooks, { ...LOOKS, home: { banner: 'off', cards: 'medium' }, details: { picture: 'left' } });
 });
 
-T.run('Back On Home: until it is picked, nothing on a copy loaded from its folder, closing the tab on the signed one', () => {
-  T.eq(S.normalize({}).exitHook, 'close-tab', 'signed');
+T.run('Back On Home: until it is picked, nothing on a copy loaded from its folder, asking first on the signed one', () => {
+  T.eq(S.normalize({}).exitHook, 'ask', 'signed');
   T.eq(S.normalize({ development: true }).exitHook, 'none', 'from its folder');
-  T.eq(S.normalize({ exitHook: 'none' }).exitHook, 'close-tab', 'a value nobody picked follows the default');
+  T.eq(S.normalize({ exitHook: 'none' }).exitHook, 'ask', 'a value nobody picked follows the default');
   T.eq(S.normalize({ exitHook: 'none', exitHookSet: true }).exitHook, 'none', 'a picked one stays');
-  T.eq(S.normalize({ development: true, exitHook: 'close-tab', exitHookSet: true }).exitHook, 'close-tab');
+  T.eq(S.normalize({ development: true, exitHook: 'ask', exitHookSet: true }).exitHook, 'ask');
 });
 
 T.runAsync('save: picking Back On Home marks it picked', async () => {
   const shim = makeBrowserShim({ storage: { settings: { development: true } } });
   T.eq((await S.save(shim.browser, { seekStep: 5 })).exitHook, 'none');
-  const s = await S.save(shim.browser, { exitHook: 'close-tab' });
-  T.eq([s.exitHook, s.exitHookSet], ['close-tab', true]);
-  T.eq((await S.save(shim.browser, { development: false })).exitHook, 'close-tab', 'still the picked one');
+  const s = await S.save(shim.browser, { exitHook: 'ask' });
+  T.eq([s.exitHook, s.exitHookSet], ['ask', true]);
+  T.eq((await S.save(shim.browser, { development: false })).exitHook, 'ask', 'still the picked one');
 });
 
 T.runAsync('load: empty storage → defaults; corrupt object → normalised', async () => {

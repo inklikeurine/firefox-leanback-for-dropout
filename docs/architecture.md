@@ -32,7 +32,7 @@ scripts, and the background script relays between them.
 
 | File | Runs in | Owns |
 | --- | --- | --- |
-| `background.js` | Event page (`persistent: false`) | Serves `sites/dropout.json` (`rules:get`, cached); the per-tab player-frame registry, in `storage.session` because an event page loses plain variables when it unloads (a `Map` if the API is missing); the page ⇄ player relay; the badge (the toolbar button opens `popup/`, which saves the on/off itself and asks the tab's page script for `page:state`); `commands`; the exit hook (`tabs.remove(sender.tab.id)`); the **only writer** of the watch history. |
+| `background.js` | Event page (`persistent: false`) | Serves `sites/dropout.json` (`rules:get`, cached); the per-tab player-frame registry, in `storage.session` because an event page loses plain variables when it unloads (a `Map` if the API is missing); the page ⇄ player relay; the badge (the toolbar button opens `popup/`, which saves the on/off itself and asks the tab's page script for `page:state`); `commands`; the exit hook (`exit`: "ask" when *Back On Home* asks first, then, `confirmed`, `windows.remove(sender.tab.windowId)`); the **only writer** of the watch history. |
 | `lib/settings.js` | Every context (first in each script list) and the options page | Defaults, validation on read, `load`/`save`/`watch`. `ROWS`: the one list of Leanback's settings that every settings panel and the options page show (`valueText`, `choicesOf`, `rowOf`); a row with `menu` is in a menu of its own (Accessibility), one with `look` previews as you move through its values. `PAGE_LOOKS`: Theme This Page's choices per kind of page. *Back On Home*'s default follows `development` until it is picked (`exitHookSet`). |
 | `lib/themes.js` | Page, player | [The look](#the-look-libthemesjs): themes, holiday looks by date, Accessibility's look; `apply()` writes it onto `<html>` (CSS properties, `data-tenfoot-*`), `applyPlayer()` the caption style, the video's colour filter and Reduce Motion in the player frame. |
 | `lib/common.js` | Page, player | `qs`/`qsa`/`matches` that never throw on a bad selector and take a rule's list, `textOf`, `clock`, `profileIndex` (the profile watching, from the page's `VHX.config.profile_index`), `send` (a reply that is always an object), `el` and `svgIcon` (the elements and icons Leanback draws), `prefersReducedMotion`. |
@@ -190,7 +190,8 @@ pushed as a page loads cannot hold it.
    Escape walks up the site with `goSideways()`, so the history never gains a
    page above: an episode → the season page it was opened from if the same
    show, else the show's page (`structuralParent()`); any other page → Home;
-   Home → the exit hook. BrowserBack there gives Firefox 800 ms to leave
+   Home → the exit hook (`page-back.js` `exit()`, "Leave Dropout?" in
+   `askLeave()`). BrowserBack there gives Firefox 800 ms to leave
    (`beforeunload`/`pagehide` cancels the wait), then runs the layered Back.
    BrowserBack pressed while the player frame has the keys is passed to the
    page (`page:action` `browser-back`).
@@ -1186,7 +1187,7 @@ error in the parent process.
 | `history:clear` | page / options → bg | — | *Clear Continue Watching*: the tab's profile; from the options page, every profile |
 | `profile:current` | page → bg | `{profile}` | the profile watching in this tab (`profile_index`); reply `{ok, profile, claimed}`, `claimed` when the history from before profiles moved to it |
 | `profile:get` | player → bg | — | reply `{ok, profile}`: the profile watching in the frame's tab (0 until the page has said) |
-| `exit` | page → bg | — | exit hook; the reply says whether the tab was closed |
+| `exit` | page → bg | `{confirmed?}` | exit hook; reply `action`: `none`, `ask` (the page asks "Leave Dropout?" and sends `confirmed` on *Exit*), or `close-window` |
 
 No `settings:changed` broadcast and no `toggle` message: every context
 watches `storage.onChanged` through `lib/settings.js`, so a frame that starts
