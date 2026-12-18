@@ -32,7 +32,7 @@ scripts, and the background script relays between them.
 
 | File | Runs in | Owns |
 | --- | --- | --- |
-| `background.js` | Event page (`persistent: false`) | Serves `sites/dropout.json` (`rules:get`, cached); the per-tab player-frame registry, in `storage.session` because an event page loses plain variables when it unloads (a `Map` if the API is missing); the page ⇄ player relay; the badge (the toolbar button opens `popup/`, which saves the on/off itself and asks the tab's page script for `page:state`); `commands`; the exit hook (`tabs.remove(sender.tab.id)`); the **only writer** of the watch history. |
+| `background.js` | Event page (`persistent: false`) | Serves `sites/dropout.json` (`rules:get`, cached); the per-tab player-frame registry, in `storage.session` because an event page loses plain variables when it unloads (a `Map` if the API is missing); the page ⇄ player relay; the badge (the toolbar button opens `popup/`, which saves the on/off itself and asks the tab's page script for `page:state`); `commands`; the exit hook (`exit`: "ask" when *Back On Home* asks first, then, `confirmed`, `windows.remove(sender.tab.windowId)`); the **only writer** of the watch history. |
 | `lib/settings.js` | Every context (first in each script list) and the options page | Defaults, validation on read, `load`/`save`/`watch`. `ROWS`: the one list of Leanback's settings that every settings panel and the options page show (`valueText`, `choicesOf`, `rowOf`); a row with `menu` is in a menu of its own (Accessibility), one with `look` previews as you move through its values. `PAGE_LOOKS`: Theme This Page's choices per kind of page. *Back On Home*'s default follows `development` until it is picked (`exitHookSet`). |
 | `lib/themes.js` | Page, player | [The look](#the-look-libthemesjs): themes, holiday looks by date, Accessibility's look; `apply()` writes it onto `<html>` (CSS properties, `data-tenfoot-*`), `applyPlayer()` the caption style, the video's colour filter and Reduce Motion in the player frame. |
 | `lib/common.js` | Page, player | `qs`/`qsa`/`matches` that never throw on a bad selector and take a rule's list, `textOf`, `clock`, `profileIndex` (the profile watching, from the page's `VHX.config.profile_index`), `send` (a reply that is always an object), `el` and `svgIcon` (the elements and icons Leanback draws), `prefersReducedMotion`. |
@@ -80,7 +80,7 @@ What each key does on each: [keymap.md](./keymap.md).
 
 | Kind | URL ([routes](./site-notes.md#routes)) | Drawn by | Initial focus | When Leanback cannot draw it |
 | --- | --- | --- | --- | --- |
-| `browse` | `/browse` | Home, with the rail | the banner's first button | nothing to draw within 10 s → row-aware navigation over Dropout's rows (`pages.browse`) |
+| `browse` | `/browse` | Home, with the rail | the banner's first button | nothing to draw within 10 s → row-aware navigation over Dropout's rows, with the showing slide's banner buttons above them (`pages.browse`) |
 | `hub` | a one-segment path whose page holds `home.root` (`/dimension-20`, `/dropout-24-7`) | Home without Continue Watching; the rail (Dropout 24/7's entry lit on `/dropout-24-7`, none on other hubs) | as Home | as Home |
 | `grid` | `/series`, `/collections/...`, `/my-list`, `/movies`, `/continue-watching` | `screen.js`, with the rail | the first card | geometric navigation over Dropout's tiles; ▼ past the last row clicks Load More |
 | `series` | `/<slug>[/season:N]`, not a hub | show or special: `show.js` + `screen.js`; list: `screen.js`. With the rail | show: the episode to watch next; special: *Watch Movie*; list: the first card | Dropout's page, geometric navigation; its season and sort `<select>`s are two-step controls |
@@ -190,7 +190,8 @@ pushed as a page loads cannot hold it.
    Escape walks up the site with `goSideways()`, so the history never gains a
    page above: an episode → the season page it was opened from if the same
    show, else the show's page (`structuralParent()`); any other page → Home;
-   Home → the exit hook. BrowserBack there gives Firefox 800 ms to leave
+   Home → the exit hook (`page-back.js` `exit()`, "Leave Dropout?" in
+   `askLeave()`). BrowserBack there gives Firefox 800 ms to leave
    (`beforeunload`/`pagehide` cancels the wait), then runs the layered Back.
    BrowserBack pressed while the player frame has the keys is passed to the
    page (`page:action` `browser-back`).
@@ -397,7 +398,9 @@ the history (`observed`).
 
 **When it cannot draw**: if the page holds `home.root` but nothing can be read
 by the initial-focus deadline (10 s), `page.js` removes the layer and drives
-Dropout's page with the `browse` rules.
+Dropout's page with the `browse` rules: the rows, and above them the banner's
+buttons (`focusable`, the slide showing; the slides sit outside the box that
+holds the banner's dots).
 
 ### Collections and search
 
@@ -915,7 +918,7 @@ save), so reports arriving together never overwrite each other:
 
 | Who | When | Message |
 | --- | --- | --- |
-| `player.js` | pause, seeked, ended, the frame losing focus or being hidden, every 15 s of `timeupdate` while playing. Never for a trailer or a live stream; a report under 5 s never replaces a stored position | `history:progress` |
+| `player.js` | pause, seeked, ended, the frame losing focus or being hidden, every 15 s of `timeupdate` while playing. Only once the video has played in this frame, not held, since its resume point was looked up (`notePlayedHere()`): before that its position is wherever Dropout's player put it. Never for a trailer or a live stream; a report under 5 s never replaces a stored position | `history:progress` |
 | `page.js` | once per episode page: address, title, show name, picture; show, season and episode from the season link ("Season 2, Episode 1", `video.episodeInfo`), else show and season from `og:url` (`video.canonical`) | `history:meta` |
 | a screen, through `page.js` | Dropout's bars on screen, when their values change | `history:observe` |
 | an episode's details page | *Clear Progress*: that video's Leanback reading goes and the entry gets its own `clearedAt`; no reading of it from before then counts, Dropout's bar included (kept, so the same bar seen again is not new) | `history:forget` |
@@ -1184,7 +1187,7 @@ error in the parent process.
 | `history:clear` | page / options → bg | — | *Clear Continue Watching*: the tab's profile; from the options page, every profile |
 | `profile:current` | page → bg | `{profile}` | the profile watching in this tab (`profile_index`); reply `{ok, profile, claimed}`, `claimed` when the history from before profiles moved to it |
 | `profile:get` | player → bg | — | reply `{ok, profile}`: the profile watching in the frame's tab (0 until the page has said) |
-| `exit` | page → bg | — | exit hook; the reply says whether the tab was closed |
+| `exit` | page → bg | `{confirmed?}` | exit hook; reply `action`: `none`, `ask` (the page asks "Leave Dropout?" and sends `confirmed` on *Exit*), or `close-window` |
 
 No `settings:changed` broadcast and no `toggle` message: every context
 watches `storage.onChanged` through `lib/settings.js`, so a frame that starts

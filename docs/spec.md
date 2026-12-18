@@ -87,7 +87,8 @@ use ([targets.md](./targets.md)).
   - **The banner** shows one slide at a time with Dropout's buttons (*Watch
     now*, *Trailer*, *+ My List* / *✓ My List*); a **›** after *Watch now* steps to the next
     slide, round the end. The selection starts on its first button. If
-    nothing can be read within 10 s, Dropout's page is driven instead.
+    nothing can be read within 10 s, Dropout's page is driven instead: its
+    rows, and above them the banner's buttons.
 - **Continue Watching** is Home's first row: the videos in progress, from
   Leanback's watch history and from Dropout's progress bars (which come from
   its Roku and Android apps), merged, most recent first. Each card shows the
@@ -96,7 +97,9 @@ use ([targets.md](./targets.md)).
 - **Watch history.** Leanback records how far each video has got while it
   plays here — on pause, seek, the end, the player losing focus, and every
   15 s — in `storage.local`, **one history per Dropout profile** (the page's
-  `profile_index`; see *Profiles*). A video counts as **watched** at 95 % or with
+  `profile_index`; see *Profiles*). Only once the video has played here:
+  where Dropout's player puts it before that (its own start point, held
+  behind the details page) is not recorded. A video counts as **watched** at 95 % or with
   less than 90 s left, and **in progress** once more than a minute has
   played. Trailers and live streams are not recorded. Dropout's bars carry
   no date, so a bar is dated when Leanback first sees its value; a first
@@ -458,9 +461,12 @@ use ([targets.md](./targets.md)).
   page you came from → Home.
   `Escape` does the same after closing what is open. In a tab opened straight
   on a page, with nothing behind it, Leanback walks up the site itself, and at
-  Home runs the **exit hook** (*Back On Home*: does nothing, or closes the
-  tab — in a kiosk, that ends Firefox; until it is picked, it closes the tab
-  on a signed install and does nothing on a copy loaded from its folder).
+  Home runs the **exit hook** (*Back On Home*: does nothing, or asks first;
+  until it is picked, it asks first on a signed install and does nothing on a
+  copy loaded from its folder). Asking first opens a box, **"Leave
+  Dropout?"**, with *Exit* and *Cancel*, Cancel selected: *Exit* closes the
+  window Dropout is in (in a kiosk, that ends Firefox); *Cancel*, or Back
+  again, closes the box and leaves you on Home.
 - **An episode's details page**, as on Dropout's Roku app. Every way
   to an episode — any card, Continue Watching, the show's main button,
   *Watch Movie*, an extra — opens it; nothing plays until *Watch*. Dropout's
@@ -613,7 +619,7 @@ default rather than throwing):
 | `autoplayNext` | `true` | play the next episode when one ends |
 | `startMuted` | `false` | start videos muted. Off: the extension turns the sound back on once per video. On the options page only |
 | `skipMarketingSite` | `true` | forward `www.dropout.tv/` to `watch.dropout.tv/browse` |
-| `exitHook` | `"close-tab"` | `none` or `close-tab` — what Back does at the top level (Home). Until it is picked (`exitHookSet`), it follows the install: `none` when `development` |
+| `exitHook` | `"ask"` | `none` or `ask` ("Leave Dropout?", then the window closes) — what Back does at the top level (Home); a stored `close-tab` reads as `ask`. Until it is picked (`exitHookSet`), it follows the install: `none` when `development` |
 | `exitHookSet` | `false` | whether *Back On Home* was picked |
 | `development` | `false` | written by the background: Leanback loaded from its folder (`management.getSelf().installType === "development"`) |
 | `seasonStart` | `"latest"` | `latest` or `first` — the season a show opens on when its address names none |
@@ -744,7 +750,7 @@ Run in a logged-in profile unless stated. "Ring" = the focus ring.
 | 40 | Wiggle the mouse over cards on Home and tiles on `/series` | The ring does not move; no hover tooltips |
 | 41 | Click the toolbar button: its panel opens; untick *TV navigation*; tick it again | The site behaves as stock Firefox (Dropout's own Home); then Leanback is back |
 | 42 | Change the ring colour in options, reload | New colour |
-| 43 | *Back On Home: Closes the tab*; go to Home; Escape | The tab closes (in kiosk: Firefox exits) |
+| 43 | *Back On Home: Asks first*; go to Home; Escape; Escape; Escape, ◀, Enter | "Leave Dropout?" with *Exit* and *Cancel*, Cancel ringed; the second Escape closes it, still on Home; then *Exit* closes the window (in kiosk: Firefox exits) |
 | 44 | Restart Firefox | Settings kept |
 | 45 | Signed out (a fresh profile): open `https://watch.dropout.tv/` | Leanback's welcome: Dropout's logo, "INDEPENDENT. FUNNY. AD FREE.", the words and the line about starting a subscription elsewhere; *Sign In* yellow and ringed, then *Browse*, *Privacy Policy*, *Terms of Use*; no rail, nothing of Dropout's page |
 | 46 | On the welcome: *Privacy Policy*, OK; ▼ ▼ ▲; Back | The policy in large white-on-dark type, no top bar or footer; each ▼ scrolls most of a screen, ▲ back; Back returns to the welcome |

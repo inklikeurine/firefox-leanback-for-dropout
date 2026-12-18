@@ -4,7 +4,7 @@
 // of the profile watching (in storage.session, so they survive the event page
 // unloading), relays
 // messages page ⇄ player, owns the toolbar toggle and its badge, the
-// keyboard command and the exit hook, and is the only writer of the watch
+// keyboard command and Back on Home (closing the window), and is the only writer of the watch
 // history (lib/history.js). Every message gets a reply.
 
 const API = typeof browser !== "undefined" ? browser : chrome;
@@ -182,14 +182,17 @@ async function updateBadge(settings) {
   return s;
 }
 
-async function handleExit(sender) {
+// Back on Home (Back On Home): "none", or "ask" — the page asks "Leave
+// Dropout?" and, on Exit, says so again (`confirmed`); then the window the
+// tab is in closes (a page's own window.close() is usually refused). In a
+// kiosk, that ends Firefox.
+async function handleExit(message, sender) {
   const s = await Settings.load(API);
-  const tabId = sender && sender.tab ? sender.tab.id : null;
-  if (s.exitHook === "close-tab" && typeof tabId === "number") {
-    await API.tabs.remove(tabId);
-    return { ok: true, action: "close-tab" };
-  }
-  return { ok: true, action: "none" };
+  const windowId = sender && sender.tab ? sender.tab.windowId : null;
+  if (s.exitHook !== "ask" || typeof windowId !== "number") return { ok: true, action: "none" };
+  if (!message.confirmed) return { ok: true, action: "ask" };
+  await API.windows.remove(windowId);
+  return { ok: true, action: "close-window" };
 }
 
 // --- messages ----------------------------------------------------------------
@@ -264,7 +267,7 @@ async function handleMessage(message, sender) {
     case "page:info":
       return fromTab() || relayToPage(tabId, message);
     case "exit":
-      return handleExit(sender);
+      return handleExit(message, sender);
     default:
       return { ok: false, error: "Unknown message" };
   }

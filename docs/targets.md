@@ -12,7 +12,7 @@ to run on your own setup.
 | Fact | Consequence for the extension |
 | --- | --- |
 | Firefox from the distro's **release channel** | Only AMO-signed extensions stay installed → unlisted signing early ([spec.md](./spec.md#release-checklist)). |
-| One tab, kiosk/fullscreen, opened on `/browse` | Structural Back (no history to go back to); exit hook `close-tab` ends Firefox and returns to the TV shell or desktop. |
+| One tab, kiosk/fullscreen, opened on `/browse` | Structural Back (no history to go back to); *Back On Home* (asks first, then *Exit* closes the window) ends Firefox and returns to the TV shell or desktop. |
 | No pointer in normal use (or one that drifts) | Focus never follows the pointer; every feature reachable by 5 keys. |
 | Remote buttons arrive as key events, some of which the browser or the desktop own (`BrowserBack`, `BrowserHome`, `ContextMenu`, volume) | Intercept what the page can see, design around what it can't ([keymap.md](./keymap.md#keys-the-browser-or-the-desktop-own)). |
 | Login is done once, by hand, on the TV | Nothing credential-related in the extension; the profile keeps the session. |
@@ -90,7 +90,7 @@ extension cannot do it: [architecture.md](./architecture.md#sound-and-the-autopl
    file in `~/.local/share/applications/`, written like the shell's other app
    entries) with
    `Exec=firefox --kiosk --new-instance --profile <profile-dir> https://watch.dropout.tv/browse`.
-5. **Leaving**: Back at `/browse` → exit hook `close-tab` → Firefox exits →
+5. **Leaving**: Back at `/browse` → "Leave Dropout?" → *Exit* → Firefox exits →
    the shell. A Home button the shell takes brings the shell forward with
    Firefox still running behind it (check — that is the memory-hungry way
    out).
@@ -102,7 +102,7 @@ extension cannot do it: [architecture.md](./architecture.md#sound-and-the-autopl
 | T1 | Does the TV shell take `KEY_HOMEPAGE` globally while Firefox is in front? Does Firefox stay running behind? | Launch the kiosk, press home, check whether `firefox` is still running | exit paths, memory |
 | T2 | Does `preventDefault()` on `BrowserBack` stop Firefox's own history-back? **Answered: no** ([keymap.md](./keymap.md#t2--back-is-firefoxs)) | Leanback Dev Probe's Block Back, press back | Back |
 | T3 | Does `ContextMenu` open a context menu in `--kiosk`? Does cancelling the `contextmenu` event suppress it outside kiosk? | Press menu on `/browse` | `menu` action |
-| T4 | Does `close-tab` in `--kiosk` end the Firefox process and drop back to the shell cleanly, with no restore prompt next time? | Set the exit hook, press back at `/browse` | exit hook |
+| T4 | Does closing the window in `--kiosk` end the Firefox process and drop back to the shell cleanly, with no restore prompt next time? | *Back On Home: Asks first*, press back at `/browse`, then *Exit* | exit hook |
 | T5 | Is hardware decode active (`about:support` → Media → "Hardware decoding"), and is 1080p playback smooth at TV distance? | Play an episode | whether the setup is worth it |
 | T6 | Does the Dropout login survive a reboot in that profile? | Reboot, launch | setup step 3 |
 | T7 | Pointer drift with mouse mode on: does the ring stay put, do site tooltips pop up? | Wiggle the remote | hover suppression rules |

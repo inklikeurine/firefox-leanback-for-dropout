@@ -262,9 +262,10 @@ top. The toolbar button's panel turns Leanback off.
 
 **Leanback's settings**: under *Playback*, Autoplay Next Episode · Seek
 Step; under *Browsing*, Shows Open On · Skip dropout.tv Home · Back On Home
-(does nothing / closes the tab — for kiosk setups; until you pick one it
-closes the tab, except on a copy loaded from its folder for testing, where
-it does nothing); under *Look*, Theme This Page (on pages that have
+(does nothing / asks first: Back on Home asks "Leave Dropout?" with
+*Exit* and *Cancel*, Cancel selected, and *Exit* closes the window — in a
+kiosk, that ends Firefox; until you pick one it asks first, except on a copy
+loaded from its folder for testing, where it does nothing); under *Look*, Theme This Page (on pages that have
 choices of their own) · Theme · Theme Color · Holidays · Button Hints (a bar showing the keys that matter now, and the
 same along the foot of the on-screen keyboard; off unless turned on). Moving through the values of a look shows each at once;
 OK keeps it, Back puts it back. Then *Accessibility*: Interface Size (100 % fills a TV's screen; 115 % and 130 % are larger, with fewer cards across a show, a list or search so nothing is cut off) · High

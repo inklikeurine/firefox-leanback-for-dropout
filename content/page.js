@@ -1056,7 +1056,7 @@
     if (state.kind === "legal") return [{ keys: "▲ ▼", label: "Scroll" }, { keys: "Back", label: "Back" }, { keys: "Menu", label: "Options" }];
     const items = [{ keys: "◀ ▶ ▲ ▼", label: "Move" }, { keys: "OK", label: "Open" }];
     if (state.kind !== "browse") items.push({ keys: "Back", label: "Back" });
-    else if (state.settings.exitHook === "close-tab") items.push({ keys: "Back", label: "Exit" });
+    else if (state.settings.exitHook === "ask") items.push({ keys: "Back", label: "Exit" });
     items.push({ keys: "Menu", label: "Options" });
     return items;
   }
