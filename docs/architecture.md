@@ -80,7 +80,7 @@ What each key does on each: [keymap.md](./keymap.md).
 
 | Kind | URL ([routes](./site-notes.md#routes)) | Drawn by | Initial focus | When Leanback cannot draw it |
 | --- | --- | --- | --- | --- |
-| `browse` | `/browse` | Home, with the rail | the banner's first button | nothing to draw within 10 s → row-aware navigation over Dropout's rows (`pages.browse`) |
+| `browse` | `/browse` | Home, with the rail | the banner's first button | nothing to draw within 10 s → row-aware navigation over Dropout's rows, with the showing slide's banner buttons above them (`pages.browse`) |
 | `hub` | a one-segment path whose page holds `home.root` (`/dimension-20`, `/dropout-24-7`) | Home without Continue Watching; the rail (Dropout 24/7's entry lit on `/dropout-24-7`, none on other hubs) | as Home | as Home |
 | `grid` | `/series`, `/collections/...`, `/my-list`, `/movies`, `/continue-watching` | `screen.js`, with the rail | the first card | geometric navigation over Dropout's tiles; ▼ past the last row clicks Load More |
 | `series` | `/<slug>[/season:N]`, not a hub | show or special: `show.js` + `screen.js`; list: `screen.js`. With the rail | show: the episode to watch next; special: *Watch Movie*; list: the first card | Dropout's page, geometric navigation; its season and sort `<select>`s are two-step controls |
@@ -397,7 +397,9 @@ the history (`observed`).
 
 **When it cannot draw**: if the page holds `home.root` but nothing can be read
 by the initial-focus deadline (10 s), `page.js` removes the layer and drives
-Dropout's page with the `browse` rules.
+Dropout's page with the `browse` rules: the rows, and above them the banner's
+buttons (`focusable`, the slide showing; the slides sit outside the box that
+holds the banner's dots).
 
 ### Collections and search
 

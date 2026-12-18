@@ -69,7 +69,7 @@ T.runAsync('a shelf arrow that moves nothing is pressed once, not forever', asyn
   T.eq(presses, 1, 'gave up after the shelf refused to move');
 });
 
-T.runAsync('the arrows: along a shelf, down to the next keeping the column, up again to the card it left, then the top bar', async () => {
+T.runAsync('the arrows: along a shelf, down to the next keeping the column, up again to the card it left, then the banner, then the top bar', async () => {
   const p = await home();
   T.ok(p.key('ArrowRight').defaultPrevented);
   T.eq(p.doc.activeElement, shelf(p.doc, 0)[1]);
@@ -81,9 +81,8 @@ T.runAsync('the arrows: along a shelf, down to the next keeping the column, up a
   T.eq(p.doc.activeElement, shelf(p.doc, 1)[0]);
   p.key('ArrowUp');
   T.eq(p.doc.activeElement, shelf(p.doc, 0)[1], 'back on the card it left the shelf from');
-  // The banner's buttons are not reached: on Dropout's page the banner's
-  // slides sit outside .carousel-layout-container (which holds its dots and
-  // arrows), where sites/dropout.json looks for them.
+  p.key('ArrowUp');
+  T.ok(p.doc.activeElement.closest('.slide-buttons'), 'then the banner\'s buttons');
   p.key('ArrowUp');
   T.ok(p.doc.activeElement.closest('.site-header'), 'then the top bar');
   T.eq(p.win.__scrolledInto, p.doc.activeElement, 'kept on screen');

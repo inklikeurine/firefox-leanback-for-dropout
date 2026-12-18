@@ -87,7 +87,8 @@ use ([targets.md](./targets.md)).
   - **The banner** shows one slide at a time with Dropout's buttons (*Watch
     now*, *Trailer*, *+ My List* / *✓ My List*); a **›** after *Watch now* steps to the next
     slide, round the end. The selection starts on its first button. If
-    nothing can be read within 10 s, Dropout's page is driven instead.
+    nothing can be read within 10 s, Dropout's page is driven instead: its
+    rows, and above them the banner's buttons.
 - **Continue Watching** is Home's first row: the videos in progress, from
   Leanback's watch history and from Dropout's progress bars (which come from
   its Roku and Android apps), merged, most recent first. Each card shows the
