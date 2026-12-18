@@ -915,7 +915,7 @@ save), so reports arriving together never overwrite each other:
 
 | Who | When | Message |
 | --- | --- | --- |
-| `player.js` | pause, seeked, ended, the frame losing focus or being hidden, every 15 s of `timeupdate` while playing. Never for a trailer or a live stream; a report under 5 s never replaces a stored position | `history:progress` |
+| `player.js` | pause, seeked, ended, the frame losing focus or being hidden, every 15 s of `timeupdate` while playing. Only once the video has played in this frame, not held, since its resume point was looked up (`notePlayedHere()`): before that its position is wherever Dropout's player put it. Never for a trailer or a live stream; a report under 5 s never replaces a stored position | `history:progress` |
 | `page.js` | once per episode page: address, title, show name, picture; show, season and episode from the season link ("Season 2, Episode 1", `video.episodeInfo`), else show and season from `og:url` (`video.canonical`) | `history:meta` |
 | a screen, through `page.js` | Dropout's bars on screen, when their values change | `history:observe` |
 | an episode's details page | *Clear Progress*: that video's Leanback reading goes and the entry gets its own `clearedAt`; no reading of it from before then counts, Dropout's bar included (kept, so the same bar seen again is not new) | `history:forget` |

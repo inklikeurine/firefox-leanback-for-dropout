@@ -96,7 +96,9 @@ use ([targets.md](./targets.md)).
 - **Watch history.** Leanback records how far each video has got while it
   plays here — on pause, seek, the end, the player losing focus, and every
   15 s — in `storage.local`, **one history per Dropout profile** (the page's
-  `profile_index`; see *Profiles*). A video counts as **watched** at 95 % or with
+  `profile_index`; see *Profiles*). Only once the video has played here:
+  where Dropout's player puts it before that (its own start point, held
+  behind the details page) is not recorded. A video counts as **watched** at 95 % or with
   less than 90 s left, and **in progress** once more than a minute has
   played. Trailers and live streams are not recorded. Dropout's bars carry
   no date, so a bar is dated when Leanback first sees its value; a first

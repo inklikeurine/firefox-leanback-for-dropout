@@ -90,8 +90,12 @@
     // whether Dropout's own card has been told to stand down (autoplay off).
     upNext: { shown: false, dismissed: false, siteHidden: false },
     // Picking up where the viewer left off: the point, whether it is still to
-    // be applied, and whether it was (which is what offers Start Over).
-    resume: { video: null, at: null, pending: false, resumed: false, told: false },
+    // be applied, and whether it was (which is what offers Start Over);
+    // `looked`, whether the history has been asked.
+    resume: { video: null, at: null, pending: false, resumed: false, told: false, looked: false },
+    // The video that has played here since its resume point was looked up:
+    // only its position is the viewer's, and only it is reported.
+    playedHere: null,
     // The details page: holding the video (true), letting it play (false), or
     // not known yet (null), which holds it too, so nothing is heard first.
     // `holdSeq`: the page's latest word, so an older one arriving late is
@@ -816,9 +820,18 @@
     return key ? { key, url: v.url, title: v.title, next: u && u.url ? { url: u.url, title: u.title || "" } : null } : null;
   }
 
+  // The position is the viewer's once the video has played here, not held
+  // behind the details page, after its resume point was looked up. Until then
+  // it is wherever Dropout's player put it — its own start point, the pause
+  // that holds it — which would overwrite where the viewer really stopped.
+  function notePlayedHere() {
+    const v = state.video;
+    if (v && state.resume.video === v && state.resume.looked && !v.paused && !held()) state.playedHere = v;
+  }
+
   function saveProgress(ended) {
     const v = state.video;
-    if (!v || state.leaving || !state.settings.enabled) return;
+    if (!v || state.leaving || !state.settings.enabled || state.playedHere !== v) return;
     const t = watchTarget();
     const duration = Number.isFinite(v.duration) && v.duration > 0 ? v.duration : 0;
     if (!t || !duration) return;
@@ -945,23 +958,29 @@
   // Look up where this video was left, then go there once the player can seek.
   // Start Over pressed before the video was there wins.
   async function prepareResume(v) {
-    state.resume = { video: v, at: null, pending: false, resumed: false, told: false };
+    state.resume = { video: v, at: null, pending: false, resumed: false, told: false, looked: false };
+    const looked = () => {
+      state.resume.looked = true;
+      notePlayedHere();
+    };
     if (state.restart) {
       state.restart = false;
-      return;
+      return looked();
     }
     const t = watchTarget();
-    if (!t || !History) return;
+    if (!t || !History) return looked();
     // The history of the profile watching in this tab, as the page told the
     // background.
     const who = await send({ type: "profile:get" });
     const store = await History.load(API, who && who.ok ? who.profile : 0);
     if (state.video !== v || state.resume.video !== v) return;
     const at = History.resumePoint(store, t.key);
-    if (!at) return;
-    state.resume.at = at;
-    state.resume.pending = true;
-    applyResume();
+    if (at) {
+      state.resume.at = at;
+      state.resume.pending = true;
+      applyResume();
+    }
+    looked();
   }
 
   // Runs on the metadata and once more when playback starts: the player may
@@ -1116,6 +1135,7 @@
     }
     if (e && e.type === "playing" && state.playWanted) state.playingSince = Date.now();
     applyResume();
+    notePlayedHere();
     if (v && e && e.type === "play") {
       titleOnStart(v);
       if (state.bar) state.bar.endPeek("pause");
@@ -1456,6 +1476,7 @@
       showPlayError("");
     });
     state.lastSave = Date.now();
+    state.playedHere = null;
     state.titleShownFor = null;
     state.upNext = { shown: false, dismissed: false, siteHidden: false };
     if (state.bar) state.bar.showUpNext(null);
